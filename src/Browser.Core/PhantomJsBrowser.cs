@@ -4,12 +4,15 @@ using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading;
 
 namespace Browser.Core
 {
     public class PhantomJsBrowser : IBrowser
     {
         public string Name { get; } = "PhantomJS";
+
+        private const int MaxWindowSize = 10000;
 
         public BrowserContent GetContent(BrowserSettings settings)
         {
@@ -35,8 +38,6 @@ namespace Browser.Core
         #region Private Methods
         private string LoadContent(BrowserSettings browserSettings)
         {
-            var args = BuildArguments(browserSettings);
-
             var fileName = Constants.OutputFolderPath + GetExeName();
             var startInfo = new ProcessStartInfo()
             {
@@ -44,14 +45,31 @@ namespace Browser.Core
                 WorkingDirectory = Constants.OutputFolderPath,
                 CreateNoWindow = true,
                 UseShellExecute = false,
-                Arguments = args,
                 RedirectStandardOutput = true
             };
 
-            var process = Process.Start(startInfo);
+            // ArgumentList escapes each value, so a url can't add arguments of its own
+            foreach (var arg in BuildArguments(browserSettings))
+            {
+                startInfo.ArgumentList.Add(arg);
+            }
 
+            // PhantomJS bundles OpenSSL 1.0, which fails to start when it reads the
+            // OpenSSL 3 system config, so point it at an empty one.
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+            {
+                startInfo.Environment["OPENSSL_CONF"] = "/dev/null";
+            }
+
+            using var process = Process.Start(startInfo);
+
+            // Killing the process closes its output, which ends the read loop below
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(browserSettings.TimeoutSeconds));
+            using var killOnTimeout = timeout.Token.Register(() => Kill(process));
+
+            var completed = false;
             var builder = new StringBuilder();
-            while (process != null && !process.StandardOutput.EndOfStream)
+            while (!process.StandardOutput.EndOfStream)
             {
                 var line = process.StandardOutput.ReadLine();
 
@@ -62,10 +80,22 @@ namespace Browser.Core
 
                 if (line != null && line.Contains("$$ScriptRunner::ExitBrowser$$"))
                 {
+                    completed = true;
                     break;
                 }
 
                 builder.Append(line);
+            }
+
+            if (!completed && timeout.IsCancellationRequested)
+            {
+                throw new TimeoutException($"Page did not finish within {browserSettings.TimeoutSeconds} seconds.");
+            }
+
+            // The work is done at this point; don't leave a browser behind if it is slow to exit
+            if (!process.WaitForExit(5000))
+            {
+                Kill(process);
             }
 
             var content = builder.ToString();
@@ -79,6 +109,18 @@ namespace Browser.Core
             }
 
             return content;
+        }
+
+        private static void Kill(Process process)
+        {
+            try
+            {
+                process.Kill(true);
+            }
+            catch (InvalidOperationException)
+            {
+                // Already exited
+            }
         }
 
         private string GetExeName()
@@ -101,30 +143,39 @@ namespace Browser.Core
             return exe;
         }
 
-        private static string BuildArguments(BrowserSettings settings)
+        private static string[] BuildArguments(BrowserSettings settings)
         {
             if (string.IsNullOrWhiteSpace(settings.RunnerScriptPath))
             {
                 throw new Exception("Could not find RunnerScript!");
             }
 
-            var args = $"\"{settings.RunnerScriptPath.ToArgFriendlyString()}\" " +    //0
-                       $"\"{settings.PageUrl.ToArgFriendlyString()}\" " +             //1
-                       $"\"{settings.WindowWidth}\" " +         //2
-                       $"\"{settings.WindowHeight}\" " +        //3
-                       $"\"{settings.ParserScriptName}\" " +    //4
-                       $"\"{settings.TakeScreenShot}\" " +      //5
-                       $"\"{settings.SaveRawHtml}\" " +         //6
-                       $"\"{settings.UniqueId}\" " +            //7
-                       $"\"{Constants.ScreenShotFolderName.ToArgFriendlyString()}\" " +//8
-                       $"\"{Constants.RawHtmlFolderName.ToArgFriendlyString()}\" " +   //9
-                       $"\"{settings.ParsedDataFilePath.ToArgFriendlyString()}\" " +  //10
-                       $"\"{Constants.OutputTmpFolderPath.ToArgFriendlyString()}\" " +    //11
-                       $"\"{settings.IsDebugMode}\" ";          //12
+            if (settings.WindowWidth < 1 || settings.WindowWidth > MaxWindowSize ||
+                settings.WindowHeight < 1 || settings.WindowHeight > MaxWindowSize)
+            {
+                throw new ArgumentException($"Width and height must be between 1 and {MaxWindowSize}.");
+            }
+
+            var args = new[]
+            {
+                settings.RunnerScriptPath,                                                  //0
+                UrlValidator.Validate(settings.PageUrl, settings.AllowPrivateNetworks),     //1
+                settings.WindowWidth.ToString(),                                            //2
+                settings.WindowHeight.ToString(),                                           //3
+                settings.ParserScriptName,                                                  //4
+                settings.TakeScreenShot.ToString(),                                         //5
+                settings.SaveRawHtml.ToString(),                                            //6
+                settings.UniqueId,                                                          //7
+                Constants.ScreenShotFolderName,                                             //8
+                Constants.RawHtmlFolderName,                                                //9
+                settings.ParsedDataFilePath,                                                //10
+                Constants.OutputTmpFolderPath,                                              //11
+                settings.IsDebugMode.ToString()                                             //12
+            };
 
             if (settings.IsDebugMode)
             {
-                Console.WriteLine(args);
+                Console.WriteLine(string.Join(" ", args));
             }
 
             return args;

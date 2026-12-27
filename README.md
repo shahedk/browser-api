@@ -13,3 +13,12 @@ docker run -p 8080:80 shahedk/browser-api
  - **Screenshot**: Take screen shot any web page with specified height & width.
  - **Get the raw HTML**: Access page content of any ajax web page as simple html.
  - **Execute script**: Provide javascript code when calling the API to execute scripts on any web page.
+
+## Configuration
+
+| Environment variable | Default | Description |
+|---|---|---|
+| `Browser__AllowPrivateNetworks` | `false` | Allow urls on loopback, private and link-local addresses |
+| `Browser__TimeoutSeconds` | `60` | Stop loading a page after this many seconds |
+
+The API has no authentication. The private network check covers the requested url only, not redirects or requests made by the page, so restrict access to the API and the container's outbound network if you expose it.

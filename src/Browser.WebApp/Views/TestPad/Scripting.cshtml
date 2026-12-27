@@ -15,22 +15,22 @@
 
 <ul class="nav nav-tabs" role="tablist">
     <li class="nav-item">
-        <a class="nav-link active" href="#parameters" role="tab" data-toggle="tab">Input Parameters</a>
+        <a class="nav-link active" href="#parameters" role="tab" data-bs-toggle="tab">Input Parameters</a>
     </li>
     <li class="nav-item">
-        <a id="resultTabHeader" class="nav-link" href="#result" role="tab" data-toggle="tab">Result</a>
+        <a id="resultTabHeader" class="nav-link" href="#result" role="tab" data-bs-toggle="tab">Result</a>
     </li>
 </ul>
 
 <div class="tab-content p-3">
     <div role="tablpanel" class="tab-pane fade active show" id="parameters">
         <form>
-            <div class="form-group">
-                <label for="txtUrl">Web page url:</label>
+            <div class="mb-3">
+                <label class="form-label" for="txtUrl">Web page url:</label>
                 <input required="" type="url" class="form-control" id="txtUrl" value="https://google.ca" />
             </div>
             <div>
-                <label for="txtCode">Script to be executed on the page:</label>
+                <label class="form-label" for="txtCode">Script to be executed on the page:</label>
                 <textarea id="txtCode"></textarea>
             </div>
             
@@ -78,20 +78,27 @@
             data.height = 800;
 
             // Show result div
-            $('#resultTabHeader').click();
+            bootstrap.Tab.getOrCreateInstance('#resultTabHeader').show();
             $('#resultData').html('Loading...');
             $('#resultLog').html('Loading...');
 
-            $.post("/Script",
-                data,
-                function(res) {
-                    console.log(res);
-                    $('#btnSubmit').removeAttr('disabled');
+            $.ajax({
+                url: '/Script',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(data)
+            }).done(function(res) {
+                console.log(res);
 
-                    // Update result
-                    $('#resultData').html(JSON.stringify(res.parsedData));
-                    $('#resultLog').html(res.consoleOutput);
-                });
+                // Update result
+                $('#resultData').text(res.error || res.parsedData);
+                $('#resultLog').html(res.consoleOutput || '');
+            }).fail(function(xhr) {
+                $('#resultData').text('Request failed: ' + xhr.status);
+                $('#resultLog').text('');
+            }).always(function() {
+                $('#btnSubmit').removeAttr('disabled');
+            });
 
             return;
         }

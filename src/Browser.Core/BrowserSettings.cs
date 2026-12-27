@@ -20,6 +20,9 @@ namespace Browser.Core
 
         public bool IsDebugMode { get; set; } = true;
 
+        public bool AllowPrivateNetworks { get; set; } = false;
+        public int TimeoutSeconds { get; set; } = 60;
+
         public string ParsedDataFilePath => UniqueId + ".txt";
     }
 }
