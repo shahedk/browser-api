@@ -4,6 +4,13 @@ namespace Browser.Core
 {
     public class BrowserService : IBrowserService
     {
+        private readonly BrowserOptions _options;
+
+        public BrowserService(BrowserOptions options = null)
+        {
+            _options = options ?? new BrowserOptions();
+        }
+
         public BrowserContent GetRawHtml(string url, string script, int height = 900, int width = 1200)
         {
             return GetContent(url, script, height, width, false, true);
@@ -39,7 +46,11 @@ namespace Browser.Core
             {
                 TakeScreenShot = takeScreenshot,
                 SaveRawHtml = saveRawHtml,
-                PageUrl = url
+                PageUrl = url,
+                WindowHeight = height,
+                WindowWidth = width,
+                AllowPrivateNetworks = _options.AllowPrivateNetworks,
+                TimeoutSeconds = _options.TimeoutSeconds
             };
 
             // When no script is provided by user, use the default script

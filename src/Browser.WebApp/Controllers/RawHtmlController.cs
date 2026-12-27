@@ -13,17 +13,27 @@ namespace Browser.WebApp.Controllers
         }
 
         [HttpPost]
-        public FileResult Post(string url, string script = "", int width = 1600, int height = 1200)
+        public ActionResult Post(string url, string script = "", int width = 1600, int height = 1200)
         {
             var content = _browserService.GetRawHtml(url, script, height, width);
+            if (!string.IsNullOrEmpty(content.Error))
+            {
+                return StatusCode(StatusCodes.Status502BadGateway, content.Error);
+            }
+
             return PhysicalFile(content.RawHtmlPath, "text/html", content.RawHtmlPath);
         }
 
 
         [HttpGet]
-        public FileResult Get(string url, string script = "", int width = 1600, int height = 1200)
+        public ActionResult Get(string url, string script = "", int width = 1600, int height = 1200)
         {
             var content = _browserService.GetRawHtml(url, script, height, width);
+            if (!string.IsNullOrEmpty(content.Error))
+            {
+                return StatusCode(StatusCodes.Status502BadGateway, content.Error);
+            }
+
             return PhysicalFile(content.RawHtmlPath, "text/html", content.RawHtmlPath);
         }
     }

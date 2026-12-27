@@ -4,6 +4,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddSingleton(
+    builder.Configuration.GetSection("Browser").Get<BrowserOptions>() ?? new BrowserOptions());
 builder.Services.AddTransient<IBrowserService, BrowserService>();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();

@@ -31,16 +31,16 @@ namespace Browser.WebApp.Controllers
         [HttpGet]
         public ActionResult Get(string fileName)
         {
-            try
-            {
-                var filePath = Path.Combine(Constants.OutputFolderPath, fileName);
-                return PhysicalFile( filePath, "image/png", "screenshot.png");
-            }
-            catch
+            // Only the name is used, so the request can't reach outside the screenshot folder
+            var name = Path.GetFileName(fileName ?? "");
+            var filePath = Path.Combine(Constants.OutputFolderPath, Constants.ScreenShotFolderName, name);
+
+            if (Path.GetExtension(name) != ".png" || !System.IO.File.Exists(filePath))
             {
                 return NotFound("File not found");
             }
-            
+
+            return PhysicalFile(filePath, "image/png", "screenshot.png");
         }
     }
 }
