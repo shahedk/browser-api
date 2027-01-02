@@ -54,6 +54,8 @@ namespace Browser.Core
                 LogToConsole = _options.LogToConsole
             };
 
+            string scriptDestPath = null;
+
             // When no script is provided by user, use the default script
             if (string.IsNullOrEmpty(script) || string.IsNullOrWhiteSpace(script))
             {
@@ -65,16 +67,22 @@ namespace Browser.Core
                 
                 // Create script file and save script content there
                 var executingFolder = Constants.ExecutingFolderPath;
-                var scriptDestPath = Path.Combine(executingFolder, Constants.OutputFolderName, Constants.ScriptFolderName, settings.ParserScriptName);
+                scriptDestPath = Path.Combine(executingFolder, Constants.OutputFolderName, Constants.ScriptFolderName, settings.ParserScriptName);
                 File.WriteAllText(scriptDestPath, script);
             }
 
-
-
-            // Load page into browser, execute script and get content
-            var content = browser.GetContent(settings);
-
-            return content;
+            try
+            {
+                // Load page into browser, execute script and get content
+                return browser.GetContent(settings);
+            }
+            finally
+            {
+                if (scriptDestPath != null)
+                {
+                    File.Delete(scriptDestPath);
+                }
+            }
         }
     }
 }

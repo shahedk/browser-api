@@ -21,5 +21,6 @@ docker run -p 8080:80 shahedk/browser-api
 | `Browser__AllowPrivateNetworks` | `false` | Allow urls on loopback, private and link-local addresses |
 | `Browser__TimeoutSeconds` | `60` | Stop loading a page after this many seconds |
 | `Browser__LogToConsole` | `false` | Write the log of each request, including its url, to the server console |
+| `Browser__OutputRetentionMinutes` | `60` | Delete screenshots and html files after this many minutes. `0` keeps them |
 
 The API has no authentication. The private network check covers the requested url only, not redirects or requests made by the page, so restrict access to the API and the container's outbound network if you expose it.

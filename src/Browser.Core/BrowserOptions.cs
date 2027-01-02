@@ -10,5 +10,8 @@ namespace Browser.Core
 
         /// <summary>Write each request's log, including its url, to the server's console.</summary>
         public bool LogToConsole { get; set; } = false;
+
+        /// <summary>Delete screenshots and html files after this many minutes. 0 keeps them.</summary>
+        public int OutputRetentionMinutes { get; set; } = 60;
     }
 }

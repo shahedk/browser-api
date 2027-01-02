@@ -1,4 +1,5 @@
 using Browser.Core;
+using Browser.WebApp;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -8,6 +9,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddSingleton(
     builder.Configuration.GetSection("Browser").Get<BrowserOptions>() ?? new BrowserOptions());
 builder.Services.AddTransient<IBrowserService, BrowserService>();
+builder.Services.AddHostedService<OutputCleanupService>();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
