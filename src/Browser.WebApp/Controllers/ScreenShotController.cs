@@ -21,9 +21,14 @@ namespace Browser.WebApp.Controllers
 
 
         [HttpPost]
-        public BrowserContent Post(string url, string script = "", int width=1200, int height=900)
+        public ActionResult<BrowserContent> Post(string url, string script = "", int width=1200, int height=900)
         {
             var content = _browserService.TakeScreenShot(url, script, height, width);
+            if (!string.IsNullOrEmpty(content.Error))
+            {
+                return StatusCode(StatusCodes.Status502BadGateway, content);
+            }
+
             return content;
         }
 

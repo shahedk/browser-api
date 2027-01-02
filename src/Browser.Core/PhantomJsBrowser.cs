@@ -13,6 +13,7 @@ namespace Browser.Core
         public string Name { get; } = "PhantomJS";
 
         private const int MaxWindowSize = 10000;
+        private const string FailedMarker = "$$ScriptRunner::Failed$$";
 
         public BrowserContent GetContent(BrowserSettings settings)
         {
@@ -84,6 +85,11 @@ namespace Browser.Core
                     break;
                 }
 
+                if (line != null && line.StartsWith(FailedMarker, StringComparison.Ordinal))
+                {
+                    throw new InvalidOperationException(line.Substring(FailedMarker.Length));
+                }
+
                 builder.AppendLine(line);
             }
 
@@ -92,23 +98,18 @@ namespace Browser.Core
                 throw new TimeoutException($"Page did not finish within {browserSettings.TimeoutSeconds} seconds.");
             }
 
+            if (!completed)
+            {
+                throw new InvalidOperationException("The browser stopped before the page was finished.");
+            }
+
             // The work is done at this point; don't leave a browser behind if it is slow to exit
             if (!process.WaitForExit(5000))
             {
                 Kill(process);
             }
 
-            var content = builder.ToString();
-            if (content.StartsWith("ERROR:"))
-            {
-                throw new Exception(content);
-            }
-            else if (content.Contains("Status: fail"))
-            {
-                throw new Exception(content);
-            }
-
-            return content;
+            return builder.ToString();
         }
 
         private static void Kill(Process process)

@@ -18,9 +18,13 @@ namespace Browser.WebApp.Controllers
         }
 
         [HttpPost]
-        public BrowserContent Post([FromBody] BrowserDataModel model)
+        public ActionResult<BrowserContent> Post([FromBody] BrowserDataModel model)
         {
             var content = _browserService.GetContent(model.Url, model.Script, model.Height, model.Width);
+            if (!string.IsNullOrEmpty(content.Error))
+            {
+                return StatusCode(StatusCodes.Status502BadGateway, content);
+            }
 
             return content;
         }

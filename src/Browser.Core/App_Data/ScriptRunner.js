@@ -15,8 +15,7 @@ var parseResult = {
 try {
 
     if (system.args.length < 11) {
-        log("ERROR: Wrong number of parameters for browser.js. Expecting 11 parameters, received: " + system.args.length);
-        phantom.exit();
+        throw new Error("Wrong number of parameters. Expecting 11, received: " + system.args.length);
     }
 
     // Parameters
@@ -62,9 +61,7 @@ try {
             }
 
             if (status !== 'success') {
-                log('status: ' + status);
-                parseResult.errors.push(status);
-                exitBrowser(parseResult);
+                fail('Page could not be loaded: ' + url);
             } else {
 
                 // Wait: Give the page a second to complete any internal js call, rendering etc.
@@ -125,7 +122,7 @@ try {
                                         payload.error = [];
                                         payload.data = scan_data;
                                         payload.status = scan_status;
-                                        payload.len = scan_data.length;
+                                        payload.len = scan_data ? scan_data.length : 0;
                                         payload.isFile = false;
                                         if (scan_error) {
                                             //TODO: Check error type and convert to string
@@ -146,7 +143,8 @@ try {
                                     parseResult.instanceId = instanceId;
 
                                 } catch (ex) {
-                                    log(ex);
+                                    fail('Could not read the data collected by the script: ' + ex.message);
+                                    return;
                                 }
 
                                 // DEBUG message
@@ -160,19 +158,6 @@ try {
 
                                 try {
 
-                                    // Write the collected data on a file and send the file name
-
-                                    if (isDebug) {
-                                        log("Saving collected data on file:" + parsedDataFilePath);
-                                    }
-
-                                    var fileContent = JSON.stringify(parseResult);
-                                    fs.write(parsedDataFilePath, fileContent, 'w');
-
-                                    if (isDebug) {
-                                        log("Data saved on file:" + parsedDataFilePath);
-                                    }
-
                                     // Screen Shot
                                     if (isDebug) {
                                         log("Take screen shot?: ", takeScreenShot);
@@ -180,7 +165,10 @@ try {
                                     if (takeScreenShot.toLowerCase() === 'true') {
                                         var screenShotId = instanceId;
                                         var imgPath = screenShotFolderPath + "/" + screenShotId + '.png';
-                                        page.render(imgPath);
+                                        if (!page.render(imgPath)) {
+                                            fail('Could not save the screenshot.');
+                                            return;
+                                        }
 
                                         parseResult.screenShotFileName = imgPath;
 
@@ -203,39 +191,35 @@ try {
                                         }
                                     }
 
+                                    // Write the collected data last, so it includes the file names above
+                                    if (isDebug) {
+                                        log("Saving collected data on file:" + parsedDataFilePath);
+                                    }
+                                    fs.write(parsedDataFilePath, JSON.stringify(parseResult), 'w');
+
                                     exitBrowser(parseResult);
                                 } catch (err) {
-                                    parseResult.errors = parseResult.errors || [];
-                                    parseResult.errors.push(err.message);
-                                    exitBrowser(parseResult);
+                                    fail('Could not save the result: ' + err.message);
                                 }
 
                             }, waitTime);
 
                         } else {
-                            parseResult.errors = parseResult.errors || [];
-                            parseResult.errors.push("Failed to load parser script: " + scriptName);
-                            exitBrowser(parseResult);
+                            fail('Failed to load parser script: ' + scriptName);
                         }
                     } catch (ex) {
-                        parseResult.errors = parseResult.errors || [];
-                        parseResult.errors.push(ex.message);
-                        exitBrowser(parseResult);
+                        fail(ex.message);
                     }
                 }, 1000);
             }
 
         } catch (pageOpenError) {
-            parseResult.errors = parseResult.errors || [];
-            parseResult.errors.push(pageOpenError.message);
-            exitBrowser(parseResult);
+            fail(pageOpenError.message);
         }
     });
 }
 catch (outerError) {
-    parseResult.errors = parseResult.errors || [];
-    parseResult.errors.push(outerError.message);
-    exitBrowser(parseResult);
+    fail(outerError.message);
 }
 
 
@@ -249,6 +233,13 @@ function exitBrowser(result) {
     log("$$ScriptRunner::ExitBrowser$$");
 
     phantom.exit();
+}
+
+// Tells PhantomJsBrowser that the request failed. Log lines start with a time,
+// so text from the page can't be mistaken for this line.
+function fail(message) {
+    console.log("$$ScriptRunner::Failed$$" + String(message).replace(/\s+/g, ' '));
+    phantom.exit(1);
 }
 
 function log(msg) {

@@ -50,6 +50,20 @@ namespace Browser.Core.Test
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
 
+        [Theory]
+        [InlineData("/Screenshot?url=http://example.com")]
+        [InlineData("/Script")]
+        [InlineData("/RawHtml?url=http://example.com")]
+        public async Task Failed_Page_Returns_Bad_Gateway_With_Error(string path)
+        {
+            using var app = CreateApp(() => new BrowserContent("id", false, false) { Error = "Page failed" });
+
+            var response = await app.CreateClient().PostAsync(path, Json("{\"url\": \"http://example.com\"}"), TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+            Assert.Contains("Page failed", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        }
+
         private static StringContent Json(string json) => new StringContent(json, Encoding.UTF8, "application/json");
 
         /// <summary>Runs the web app with a browser that returns what <paramref name="getContent"/> returns.</summary>

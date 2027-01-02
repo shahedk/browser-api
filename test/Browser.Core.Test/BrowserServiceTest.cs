@@ -44,6 +44,20 @@ namespace Browser.Core.Test
         }
 
         [Fact]
+        public void Reports_Page_That_Cannot_Be_Loaded()
+        {
+            string url;
+            using (var server = new TestServer(_ => null))
+            {
+                url = server.Url;
+            }
+
+            var service = new BrowserService(new BrowserOptions { AllowPrivateNetworks = true });
+
+            Assert.Contains("Page could not be loaded", service.GetContent(url).Error);
+        }
+
+        [Fact]
         public void Times_Out_When_Page_Never_Responds()
         {
             using var server = new TestServer(_ => null);

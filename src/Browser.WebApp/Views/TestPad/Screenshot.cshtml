@@ -95,15 +95,13 @@
                     console.log(res);
                     $('#btnSubmit').removeAttr('disabled');
 
-                    if (res.error) {
-                        $('#imgResult').addClass('d-none');
-                        $('#errorResult').text(res.error);
-                        return;
-                    }
-
                     // Update result
                     var imgUrl = '/Screenshot/?fileName=' + encodeURI(res.screenShotPath);
                     $('#imgResult').attr('src', imgUrl);
+                }).fail(function(xhr) {
+                    $('#btnSubmit').removeAttr('disabled');
+                    $('#imgResult').addClass('d-none');
+                    $('#errorResult').text((xhr.responseJSON && xhr.responseJSON.error) || 'Request failed: ' + xhr.status);
                 });
         }
     </script>

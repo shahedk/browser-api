@@ -93,11 +93,11 @@
                 console.log(res);
 
                 // Update result
-                $('#resultData').text(res.error || res.parsedData);
+                $('#resultData').text(res.parsedData);
                 // The visited page can write to the log, so never insert it as html
                 $('#resultLog').text(res.consoleOutput || '');
             }).fail(function(xhr) {
-                $('#resultData').text('Request failed: ' + xhr.status);
+                $('#resultData').text((xhr.responseJSON && xhr.responseJSON.error) || 'Request failed: ' + xhr.status);
                 $('#resultLog').text('');
             }).always(function() {
                 $('#btnSubmit').removeAttr('disabled');
