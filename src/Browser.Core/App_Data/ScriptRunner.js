@@ -252,6 +252,5 @@ function exitBrowser(result) {
 }
 
 function log(msg) {
-    console.log("<br />");
     console.log((new Date()).toLocaleTimeString() + ": " + msg);
 }

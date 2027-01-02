@@ -84,7 +84,7 @@ namespace Browser.Core
                     break;
                 }
 
-                builder.Append(line);
+                builder.AppendLine(line);
             }
 
             if (!completed && timeout.IsCancellationRequested)

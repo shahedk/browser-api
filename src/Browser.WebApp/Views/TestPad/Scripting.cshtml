@@ -10,6 +10,10 @@
         .CodeMirror {
             border: 1px solid lightgray;
         }
+
+        #resultLog {
+            white-space: pre-wrap;
+        }
     </style>
 }
 
@@ -46,9 +50,7 @@
         </div>
         <div class="card mt-3">
             <div class="card-header">Log</div>
-            <div class="card-body" id="resultLog">
-           
-            </div>
+            <div class="card-body" id="resultLog"></div>
         </div>
         
     </div>
@@ -92,7 +94,8 @@
 
                 // Update result
                 $('#resultData').text(res.error || res.parsedData);
-                $('#resultLog').html(res.consoleOutput || '');
+                // The visited page can write to the log, so never insert it as html
+                $('#resultLog').text(res.consoleOutput || '');
             }).fail(function(xhr) {
                 $('#resultData').text('Request failed: ' + xhr.status);
                 $('#resultLog').text('');

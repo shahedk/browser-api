@@ -18,5 +18,17 @@ namespace Browser.Core.Test
             Assert.True(string.IsNullOrEmpty(content.Error), content.Error);
             Assert.Equal("Test title", (string)JObject.Parse(content.ParsedData)["data"][0]["title"]);
         }
+
+        [Fact]
+        public void Log_Is_Plain_Text_With_One_Entry_Per_Line()
+        {
+            using var server = new TestServer(_ => TestServer.Html("<p>Hello</p>"));
+            var service = new BrowserService(new BrowserOptions { AllowPrivateNetworks = true });
+
+            var content = service.GetContent(server.Url);
+
+            Assert.DoesNotContain("<br", content.ConsoleOutput);
+            Assert.True(content.ConsoleOutput.Split('\n').Length > 5, content.ConsoleOutput);
+        }
     }
 }
