@@ -1,6 +1,7 @@
 ﻿using Browser.Core;
 using Browser.WebApp.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Browser.WebApp.Controllers
 {
@@ -8,6 +9,7 @@ namespace Browser.WebApp.Controllers
     [ApiController]
     [Produces("application/json")]
     [Route("/Script")]
+    [EnableRateLimiting(RateLimits.Browser)]
     public class ScriptController : Controller
     {
         private readonly IBrowserService _browserService;

@@ -1,9 +1,11 @@
 ﻿using Browser.Core;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Browser.WebApp.Controllers
 {
     [Route("/RawHtml")]
+    [EnableRateLimiting(RateLimits.Browser)]
     public class RawHtmlController : Controller
     {
         private readonly IBrowserService _browserService;

@@ -1,15 +1,27 @@
+using System.Threading.RateLimiting;
 using Browser.Core;
 using Browser.WebApp;
+using Microsoft.AspNetCore.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 builder.Services.AddProblemDetails();
-builder.Services.AddSingleton(
-    builder.Configuration.GetSection("Browser").Get<BrowserOptions>() ?? new BrowserOptions());
+var browserOptions = builder.Configuration.GetSection("Browser").Get<BrowserOptions>() ?? new BrowserOptions();
+builder.Services.AddSingleton(browserOptions);
 builder.Services.AddTransient<IBrowserService, BrowserService>();
 builder.Services.AddHostedService<OutputCleanupService>();
+builder.Services.AddRateLimiter(limiter =>
+{
+    limiter.RejectionStatusCode = StatusCodes.Status503ServiceUnavailable;
+    limiter.AddConcurrencyLimiter(RateLimits.Browser, o =>
+    {
+        o.PermitLimit = browserOptions.MaxConcurrentPages;
+        o.QueueLimit = browserOptions.MaxQueuedPages;
+        o.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+    });
+});
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -38,6 +50,7 @@ app.UseStaticFiles();
 app.UseRouting();
 
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapControllers();
 

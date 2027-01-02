@@ -22,5 +22,7 @@ docker run -p 8080:80 shahedk/browser-api
 | `Browser__TimeoutSeconds` | `60` | Stop loading a page after this many seconds |
 | `Browser__LogToConsole` | `false` | Write the log of each request, including its url, to the server console |
 | `Browser__OutputRetentionMinutes` | `60` | Delete screenshots and html files after this many minutes. `0` keeps them |
+| `Browser__MaxConcurrentPages` | `4` | Pages that can be open at the same time |
+| `Browser__MaxQueuedPages` | `20` | Requests that can wait for a free page. Any more get a 503 response |
 
 The API has no authentication. The private network check covers the requested url only, not redirects or requests made by the page, so restrict access to the API and the container's outbound network if you expose it.

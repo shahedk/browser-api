@@ -13,5 +13,11 @@ namespace Browser.Core
 
         /// <summary>Delete screenshots and html files after this many minutes. 0 keeps them.</summary>
         public int OutputRetentionMinutes { get; set; } = 60;
+
+        /// <summary>Pages that can be open at the same time.</summary>
+        public int MaxConcurrentPages { get; set; } = 4;
+
+        /// <summary>Requests that can wait for a free page. More than this are rejected.</summary>
+        public int MaxQueuedPages { get; set; } = 20;
     }
 }

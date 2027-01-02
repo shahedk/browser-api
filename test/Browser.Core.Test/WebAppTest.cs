@@ -3,6 +3,7 @@ using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -78,14 +79,43 @@ namespace Browser.Core.Test
             Assert.Equal("raw-html-name-test.html", response.Content.Headers.ContentDisposition?.FileName);
         }
 
+        [Fact]
+        public async Task Rejects_Requests_Beyond_Limit_And_Queue()
+        {
+            using var started = new ManualResetEventSlim();
+            using var release = new ManualResetEventSlim();
+            using var app = CreateApp(() =>
+            {
+                started.Set();
+                release.Wait(TimeSpan.FromSeconds(30));
+                return new BrowserContent("id", false, false);
+            }, ("Browser:MaxConcurrentPages", "1"), ("Browser:MaxQueuedPages", "0"));
+            var client = app.CreateClient();
+            var token = TestContext.Current.CancellationToken;
+
+            var first = client.PostAsync("/Screenshot?url=http://example.com", null, token);
+            Assert.True(await Task.Run(() => started.Wait(TimeSpan.FromSeconds(30)), token));
+            var second = await client.PostAsync("/Screenshot?url=http://example.com", null, token);
+            release.Set();
+
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, second.StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await first).StatusCode);
+        }
+
         private static StringContent Json(string json) => new StringContent(json, Encoding.UTF8, "application/json");
 
         /// <summary>Runs the web app with a browser that returns what <paramref name="getContent"/> returns.</summary>
-        private static WebApplicationFactory<Program> CreateApp(Func<BrowserContent> getContent)
+        private static WebApplicationFactory<Program> CreateApp(
+            Func<BrowserContent> getContent, params (string Key, string Value)[] settings)
         {
             return new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             {
                 builder.UseEnvironment("Production");
+                foreach (var (key, value) in settings)
+                {
+                    builder.UseSetting(key, value);
+                }
+
                 builder.ConfigureTestServices(services =>
                     services.AddSingleton<IBrowserService>(new FakeBrowserService(getContent)));
             });
