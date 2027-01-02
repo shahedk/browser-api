@@ -9,10 +9,8 @@ namespace Browser.Core
     {
         public const string OutputFolderName = "App_Data";
 
-        public const string ScriptFolderName = "script";
         public const string RawHtmlFolderName = "html";
         public const string ScreenShotFolderName = "screenshot";
-        public const string RunnerScriptPath = "ScriptRunner.js";
 
         private static string AssemblyDirectory
         {
@@ -61,20 +59,6 @@ namespace Browser.Core
                 else
                 {
                     return Path.Combine( ExecutingFolderPath , OutputFolderName) + "/";
-                }
-            }
-        }
-        public static string OutputTmpFolderPath
-        {
-            get
-            {
-                if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-                {
-                    return OutputFolderName + "\\";
-                }
-                else
-                {
-                    return OutputFolderName + "/";
                 }
             }
         }

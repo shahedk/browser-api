@@ -1,41 +1,17 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace Browser.Core
 {
     public interface IBrowserService
     {
-        BrowserContent GetRawHtml(string url,
-            string script,
-            int height = 900,
-            int width = 1200);
+        Task<BrowserContent> GetRawHtmlAsync(string url, string script = null, int height = 900, int width = 1200,
+            CancellationToken cancellationToken = default);
 
-        BrowserContent GetRawHtml(string url,
-            int height = 900,
-            int width = 1200);
+        Task<BrowserContent> TakeScreenShotAsync(string url, string script = null, int height = 900, int width = 1200,
+            CancellationToken cancellationToken = default);
 
-        BrowserContent TakeScreenShot(string url,
-            string script,
-            int height = 900,
-            int width = 1200);
-
-        BrowserContent TakeScreenShot(string url,
-            int height = 900,
-            int width = 1200);
-
-        BrowserContent GetContent(string url, 
-            int height = 900, 
-            int width = 1200, 
-            bool takeScreenshot = false,
-            bool saveRawHtml = false);
-
-        BrowserContent GetContent(string url, 
-            string script, 
-            int height = 900, 
-            int width = 1200, 
-            bool takeScreenshot = false,
-            bool saveRawHtml = false);
-
+        Task<BrowserContent> GetContentAsync(string url, string script = null, int height = 900, int width = 1200,
+            bool takeScreenshot = false, bool saveRawHtml = false, CancellationToken cancellationToken = default);
     }
 }

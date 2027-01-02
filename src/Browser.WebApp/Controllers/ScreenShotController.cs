@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Browser.Core;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Browser.WebApp.Controllers
 {
@@ -21,9 +22,15 @@ namespace Browser.WebApp.Controllers
 
 
         [HttpPost]
-        public BrowserContent Post(string url, string script = "", int width=1200, int height=900)
+        [EnableRateLimiting(RateLimits.Browser)]
+        public async Task<ActionResult<BrowserContent>> Post(string url, string script = "", int width=1200, int height=900)
         {
-            var content = _browserService.TakeScreenShot(url, script, height, width);
+            var content = await _browserService.TakeScreenShotAsync(url, script, height, width, HttpContext.RequestAborted);
+            if (!string.IsNullOrEmpty(content.Error))
+            {
+                return StatusCode(StatusCodes.Status502BadGateway, content);
+            }
+
             return content;
         }
 
