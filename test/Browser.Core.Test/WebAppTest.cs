@@ -1,5 +1,7 @@
 using System;
 using System.Net;
+using System.Net.Http;
+using System.Text;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -23,6 +25,32 @@ namespace Browser.Core.Test
             Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
             Assert.DoesNotContain("internal detail", body);
         }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("{ not json")]
+        [InlineData("null")]
+        [InlineData("{\"url\": \"http://example.com\", \"width\": \"wide\"}")]
+        public async Task Script_Rejects_Invalid_Body(string json)
+        {
+            using var app = CreateApp(() => new BrowserContent("id", false, false));
+
+            var response = await app.CreateClient().PostAsync("/Script", Json(json), TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task Script_Is_Optional()
+        {
+            using var app = CreateApp(() => new BrowserContent("id", false, false));
+
+            var response = await app.CreateClient().PostAsync("/Script", Json("{\"url\": \"http://example.com\"}"), TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+
+        private static StringContent Json(string json) => new StringContent(json, Encoding.UTF8, "application/json");
 
         /// <summary>Runs the web app with a browser that returns what <paramref name="getContent"/> returns.</summary>
         private static WebApplicationFactory<Program> CreateApp(Func<BrowserContent> getContent)

@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Browser.WebApp.Controllers
 {
+    // ApiController answers 400 when the body is missing or invalid
+    [ApiController]
     [Produces("application/json")]
     [Route("/Script")]
     public class ScriptController : Controller
