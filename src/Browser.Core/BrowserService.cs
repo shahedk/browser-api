@@ -50,7 +50,8 @@ namespace Browser.Core
                 WindowHeight = height,
                 WindowWidth = width,
                 AllowPrivateNetworks = _options.AllowPrivateNetworks,
-                TimeoutSeconds = _options.TimeoutSeconds
+                TimeoutSeconds = _options.TimeoutSeconds,
+                LogToConsole = _options.LogToConsole
             };
 
             // When no script is provided by user, use the default script

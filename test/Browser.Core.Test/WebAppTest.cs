@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Text;
@@ -62,6 +63,19 @@ namespace Browser.Core.Test
 
             Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
             Assert.Contains("Page failed", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        }
+
+        [Fact]
+        public async Task RawHtml_Download_Name_Has_No_Server_Path()
+        {
+            var content = new BrowserContent("raw-html-name-test", false, true);
+            await File.WriteAllTextAsync(content.RawHtmlPath, "<p>Hello</p>", TestContext.Current.CancellationToken);
+            using var app = CreateApp(() => content);
+
+            var response = await app.CreateClient().GetAsync("/RawHtml?url=http://example.com", TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal("raw-html-name-test.html", response.Content.Headers.ContentDisposition?.FileName);
         }
 
         private static StringContent Json(string json) => new StringContent(json, Encoding.UTF8, "application/json");

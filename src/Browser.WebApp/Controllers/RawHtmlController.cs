@@ -21,7 +21,7 @@ namespace Browser.WebApp.Controllers
                 return StatusCode(StatusCodes.Status502BadGateway, content.Error);
             }
 
-            return PhysicalFile(content.RawHtmlPath, "text/html", content.RawHtmlPath);
+            return PhysicalFile(content.RawHtmlPath, "text/html", Path.GetFileName(content.RawHtmlPath));
         }
 
 
@@ -34,7 +34,7 @@ namespace Browser.WebApp.Controllers
                 return StatusCode(StatusCodes.Status502BadGateway, content.Error);
             }
 
-            return PhysicalFile(content.RawHtmlPath, "text/html", content.RawHtmlPath);
+            return PhysicalFile(content.RawHtmlPath, "text/html", Path.GetFileName(content.RawHtmlPath));
         }
     }
 }

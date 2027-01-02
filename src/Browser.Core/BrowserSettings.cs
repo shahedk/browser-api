@@ -18,7 +18,11 @@ namespace Browser.Core
 
         public string UniqueId { get; set; } = Guid.NewGuid().ToString().Replace("-", "");
 
+        /// <summary>Add details to the log that is returned with the content.</summary>
         public bool IsDebugMode { get; set; } = true;
+
+        /// <summary>Also write that log, which includes the url, to the server's console.</summary>
+        public bool LogToConsole { get; set; } = false;
 
         public bool AllowPrivateNetworks { get; set; } = false;
         public int TimeoutSeconds { get; set; } = 60;

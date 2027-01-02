@@ -74,7 +74,7 @@ namespace Browser.Core
             {
                 var line = process.StandardOutput.ReadLine();
 
-                if (browserSettings.IsDebugMode)
+                if (browserSettings.LogToConsole)
                 {
                     Console.WriteLine(line);
                 }
@@ -174,7 +174,7 @@ namespace Browser.Core
                 settings.IsDebugMode.ToString()                                             //12
             };
 
-            if (settings.IsDebugMode)
+            if (settings.LogToConsole)
             {
                 Console.WriteLine(string.Join(" ", args));
             }

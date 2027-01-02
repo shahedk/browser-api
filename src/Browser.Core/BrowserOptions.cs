@@ -7,5 +7,8 @@ namespace Browser.Core
 
         /// <summary>Kill the browser if a page takes longer than this.</summary>
         public int TimeoutSeconds { get; set; } = 60;
+
+        /// <summary>Write each request's log, including its url, to the server's console.</summary>
+        public bool LogToConsole { get; set; } = false;
     }
 }
