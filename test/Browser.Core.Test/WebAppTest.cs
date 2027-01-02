@@ -127,12 +127,9 @@ namespace Browser.Core.Test
 
             public FakeBrowserService(Func<BrowserContent> getContent) => _getContent = getContent;
 
-            public BrowserContent GetRawHtml(string url, string script, int height, int width) => _getContent();
-            public BrowserContent GetRawHtml(string url, int height, int width) => _getContent();
-            public BrowserContent TakeScreenShot(string url, string script, int height, int width) => _getContent();
-            public BrowserContent TakeScreenShot(string url, int height, int width) => _getContent();
-            public BrowserContent GetContent(string url, int height, int width, bool takeScreenshot, bool saveRawHtml) => _getContent();
-            public BrowserContent GetContent(string url, string script, int height, int width, bool takeScreenshot, bool saveRawHtml) => _getContent();
+            public Task<BrowserContent> GetRawHtmlAsync(string url, string script, int height, int width, CancellationToken cancellationToken) => Task.Run(_getContent);
+            public Task<BrowserContent> TakeScreenShotAsync(string url, string script, int height, int width, CancellationToken cancellationToken) => Task.Run(_getContent);
+            public Task<BrowserContent> GetContentAsync(string url, string script, int height, int width, bool takeScreenshot, bool saveRawHtml, CancellationToken cancellationToken) => Task.Run(_getContent);
         }
     }
 }

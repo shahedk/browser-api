@@ -1,11 +1,10 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace Browser.Core
 {
     public interface IBrowser
     {
-        BrowserContent GetContent(BrowserSettings settings);
+        Task<BrowserContent> GetContentAsync(BrowserSettings settings, CancellationToken cancellationToken = default);
     }
 }

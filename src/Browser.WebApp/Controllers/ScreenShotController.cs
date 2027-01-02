@@ -23,9 +23,9 @@ namespace Browser.WebApp.Controllers
 
         [HttpPost]
         [EnableRateLimiting(RateLimits.Browser)]
-        public ActionResult<BrowserContent> Post(string url, string script = "", int width=1200, int height=900)
+        public async Task<ActionResult<BrowserContent>> Post(string url, string script = "", int width=1200, int height=900)
         {
-            var content = _browserService.TakeScreenShot(url, script, height, width);
+            var content = await _browserService.TakeScreenShotAsync(url, script, height, width, HttpContext.RequestAborted);
             if (!string.IsNullOrEmpty(content.Error))
             {
                 return StatusCode(StatusCodes.Status502BadGateway, content);

@@ -3,6 +3,12 @@ using Browser.Core;
 using Browser.WebApp;
 using Microsoft.AspNetCore.RateLimiting;
 
+// Downloads Chromium, and on Linux also installs the system packages it needs
+if (args is ["install-browser"])
+{
+    return Microsoft.Playwright.Program.Main(["install", "--with-deps", "--only-shell", "chromium"]);
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -10,6 +16,7 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddProblemDetails();
 var browserOptions = builder.Configuration.GetSection("Browser").Get<BrowserOptions>() ?? new BrowserOptions();
 builder.Services.AddSingleton(browserOptions);
+builder.Services.AddSingleton<IBrowser, ChromiumBrowser>();
 builder.Services.AddTransient<IBrowserService, BrowserService>();
 builder.Services.AddHostedService<OutputCleanupService>();
 builder.Services.AddRateLimiter(limiter =>
@@ -56,3 +63,4 @@ app.MapControllers();
 
 
 app.Run();
+return 0;

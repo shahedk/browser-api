@@ -4,14 +4,12 @@ namespace Browser.Core
 {
     public class BrowserSettings
     {
-        public string RunnerScriptPath { get; set; } = Constants.RunnerScriptPath;
-
-        // Script Parameters
         public string PageUrl { get; set; }
         public int WindowHeight { get; set; } = 800;
         public int WindowWidth { get; set; } = 1200;
 
-        public string ParserScriptName { get; set; } = "EmptyScript.js";
+        /// <summary>JavaScript to run on the page after it has loaded.</summary>
+        public string Script { get; set; }
 
         public bool TakeScreenShot { get; set; } = true;
         public bool SaveRawHtml { get; set; } = true;
@@ -26,7 +24,5 @@ namespace Browser.Core
 
         public bool AllowPrivateNetworks { get; set; } = false;
         public int TimeoutSeconds { get; set; } = 60;
-
-        public string ParsedDataFilePath => UniqueId + ".txt";
     }
 }
