@@ -29,6 +29,9 @@ namespace Browser.Core.Test
             "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n" +
             $"Content-Length: {Encoding.UTF8.GetByteCount(body)}\r\nConnection: close\r\n\r\n{body}";
 
+        public static string Redirect(string location) =>
+            $"HTTP/1.1 302 Found\r\nLocation: {location}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+
         public void Dispose()
         {
             _listener.Stop();

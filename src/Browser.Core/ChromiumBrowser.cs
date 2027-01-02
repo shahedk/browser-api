@@ -21,6 +21,7 @@ namespace Browser.Core
 
         private readonly BrowserOptions _options;
         private readonly SemaphoreSlim _launchLock = new SemaphoreSlim(1, 1);
+        private readonly Lazy<PublicNetworkProxy> _proxy = new Lazy<PublicNetworkProxy>(() => new PublicNetworkProxy());
         private IPlaywright _playwright;
         private Microsoft.Playwright.IBrowser _browser;
 
@@ -49,6 +50,7 @@ namespace Browser.Core
                 {
                     ViewportSize = new ViewportSize { Width = settings.WindowWidth, Height = settings.WindowHeight },
                     AcceptDownloads = false,
+                    Proxy = settings.AllowPrivateNetworks ? null : new Proxy { Server = _proxy.Value.Url },
                     BypassCSP = true // Otherwise a page's content security policy can block the submitted script
                 });
                 context.SetDefaultTimeout(0); // The time limit below covers all steps together
@@ -81,6 +83,11 @@ namespace Browser.Core
             if (_browser != null)
             {
                 await _browser.DisposeAsync();
+            }
+
+            if (_proxy.IsValueCreated)
+            {
+                _proxy.Value.Dispose();
             }
 
             _playwright?.Dispose();
@@ -183,7 +190,9 @@ namespace Browser.Core
                     _playwright ??= await Playwright.CreateAsync();
                     _browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
                     {
-                        ChromiumSandbox = _options.ChromiumSandbox
+                        ChromiumSandbox = _options.ChromiumSandbox,
+                        // WebRTC would otherwise connect without using the proxy
+                        Args = new[] { "--force-webrtc-ip-handling-policy=disable_non_proxied_udp" }
                     });
                 }
 

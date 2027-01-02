@@ -9,7 +9,8 @@ namespace Browser.Core
     {
         /// <summary>
         /// Returns the normalized url, or throws if it must not be opened.
-        /// Only the requested url is checked: redirects and requests made by the page are not.
+        /// This gives a clear error for the requested url. <see cref="PublicNetworkProxy"/> checks
+        /// every connection, including redirects and requests made by the page.
         /// </summary>
         public static string Validate(string url, bool allowPrivateNetworks)
         {
@@ -42,7 +43,20 @@ namespace Browser.Core
                        || (b[0] == 100 && b[1] >= 64 && b[1] <= 127)
                        || (b[0] == 169 && b[1] == 254)
                        || (b[0] == 172 && b[1] >= 16 && b[1] <= 31)
-                       || (b[0] == 192 && b[1] == 168);
+                       || (b[0] == 192 && b[1] == 168)
+                       || (b[0] == 192 && b[1] == 0 && b[2] == 0)
+                       || (b[0] == 198 && (b[1] == 18 || b[1] == 19));
+            }
+
+            // NAT64 (64:ff9b::/96) and 6to4 (2002::/16) addresses contain the IPv4 address they lead to
+            if (b.AsSpan(0, 12).SequenceEqual(new byte[] { 0, 0x64, 0xff, 0x9b, 0, 0, 0, 0, 0, 0, 0, 0 }))
+            {
+                return IsPrivate(new IPAddress(b.AsSpan(12, 4)));
+            }
+
+            if (b[0] == 0x20 && b[1] == 0x02)
+            {
+                return IsPrivate(new IPAddress(b.AsSpan(2, 4)));
             }
 
             return IPAddress.IsLoopback(address)

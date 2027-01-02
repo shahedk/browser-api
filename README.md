@@ -34,4 +34,4 @@ dotnet run --project src/Browser.WebApp
 
 Docker's default seccomp profile blocks Chromium's sandbox, so the image turns it off. To turn it on, start the container with `-e Browser__ChromiumSandbox=true` and a [seccomp profile that allows user namespaces](https://playwright.dev/dotnet/docs/docker#crawling-and-scraping).
 
-The API has no authentication. The private network check covers the requested url only, not redirects or requests made by the page, so restrict access to the API and the container's outbound network if you expose it.
+The API has no authentication. Connections to private networks are refused for the requested url, redirects and requests made by the page, but restrict access to the API and the container's outbound network if you expose it.
