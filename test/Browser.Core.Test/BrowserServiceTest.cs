@@ -1,9 +1,5 @@
 using System;
 using System.Diagnostics;
-using System.Net;
-using System.Net.Sockets;
-using System.Text;
-using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using Xunit;
 
@@ -37,10 +33,10 @@ namespace Browser.Core.Test
         [Fact]
         public void Uses_Requested_Window_Size_And_Keeps_Quotes_In_Url()
         {
-            using var listener = StartServer(respond: true, out var url);
+            using var server = new TestServer(_ => TestServer.Html("<p>Hello</p>"));
             var service = new BrowserService(new BrowserOptions { AllowPrivateNetworks = true });
 
-            var content = service.GetContent(url + "?q=\" 1 2 \"",
+            var content = service.GetContent(server.Url + "?q=\" 1 2 \"",
                 "scan_data = [window.innerWidth, window.innerHeight]; scan_status = 'done';", 432, 765);
 
             Assert.True(string.IsNullOrEmpty(content.Error), content.Error);
@@ -50,38 +46,14 @@ namespace Browser.Core.Test
         [Fact]
         public void Times_Out_When_Page_Never_Responds()
         {
-            using var listener = StartServer(respond: false, out var url);
+            using var server = new TestServer(_ => null);
             var service = new BrowserService(new BrowserOptions { AllowPrivateNetworks = true, TimeoutSeconds = 2 });
 
             var watch = Stopwatch.StartNew();
-            var content = service.GetContent(url);
+            var content = service.GetContent(server.Url);
 
             Assert.Contains("did not finish within 2 seconds", content.Error);
             Assert.True(watch.Elapsed < TimeSpan.FromSeconds(15));
-        }
-
-        private static TcpListener StartServer(bool respond, out string url)
-        {
-            var listener = new TcpListener(IPAddress.Loopback, 0);
-            listener.Start();
-            url = $"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}/";
-
-            Task.Run(async () =>
-            {
-                while (true)
-                {
-                    var client = await listener.AcceptTcpClientAsync();
-                    if (!respond) continue;
-
-                    var stream = client.GetStream();
-                    await stream.ReadAsync(new byte[8192]);
-                    await stream.WriteAsync(Encoding.ASCII.GetBytes(
-                        "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 15\r\nConnection: close\r\n\r\n<p>Hello</p>   "));
-                    client.Close();
-                }
-            });
-
-            return listener;
         }
     }
 }

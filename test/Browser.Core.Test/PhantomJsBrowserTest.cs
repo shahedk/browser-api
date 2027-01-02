@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using Xunit;
 
 namespace Browser.Core.Test
@@ -8,49 +8,41 @@ namespace Browser.Core.Test
         [Fact]
         public void GetRawHtml()
         {
-            var browser = new PhantomJsBrowser();
+            using var server = new TestServer(_ => TestServer.Html("<p id='greeting'></p><script>document.getElementById('greeting').innerHTML = 'Hello ' + 'there';</script>"));
             var settings = new BrowserSettings()
             {
-                TakeScreenShot =  false,
+                TakeScreenShot = false,
                 SaveRawHtml = true,
-                ParserScriptName = "EmptyScript.js",
-                PageUrl = "https://shahed.ca"
+                PageUrl = server.Url,
+                AllowPrivateNetworks = true
             };
 
+            var content = new PhantomJsBrowser().GetContent(settings);
 
-            var content = browser.GetContent(settings);
-
-            Assert.True(string.IsNullOrEmpty(content.Error));
-
-            var executingFolder = Directory.GetCurrentDirectory();
-            var path = Path.Combine(executingFolder, content.RawHtmlPath);
-            var imgFile = new FileInfo(path);
-
-            Assert.Equal(imgFile.Name, $"{settings.UniqueId}.html");
+            Assert.True(string.IsNullOrEmpty(content.Error), content.Error);
+            Assert.Equal($"{settings.UniqueId}.html", Path.GetFileName(content.RawHtmlPath));
+            Assert.Contains("Hello there", File.ReadAllText(content.RawHtmlPath));
         }
 
         [Fact]
         public void GetScreenShot()
         {
-            var browser = new PhantomJsBrowser();
+            using var server = new TestServer(_ => TestServer.Html("<p>Hello</p>"));
             var settings = new BrowserSettings()
             {
                 TakeScreenShot = true,
                 SaveRawHtml = false,
-                ParserScriptName = "EmptyScript.js",
-                PageUrl = "https://shahed.ca"
+                PageUrl = server.Url,
+                AllowPrivateNetworks = true
             };
 
+            var content = new PhantomJsBrowser().GetContent(settings);
 
-            var content = browser.GetContent(settings);
+            Assert.True(string.IsNullOrEmpty(content.Error), content.Error);
+            Assert.Equal($"{settings.UniqueId}.png", Path.GetFileName(content.ScreenShotPath));
 
-            Assert.True(string.IsNullOrEmpty(content.Error));
-
-            var executingFolder = Directory.GetCurrentDirectory(); 
-            var path = Path.Combine(executingFolder, content.ScreenShotPath);
-            var imgFile = new FileInfo(path);
-
-            Assert.Equal(imgFile.Name, $"{settings.UniqueId}.png");
+            var image = File.ReadAllBytes(Path.Combine(Constants.OutputFolderPath, content.ScreenShotPath));
+            Assert.Equal(new byte[] { 0x89, (byte)'P', (byte)'N', (byte)'G' }, image[..4]);
         }
     }
 }

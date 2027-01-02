@@ -1,6 +1,4 @@
-using System;
 using System.IO;
-using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Xunit;
 
@@ -9,37 +7,16 @@ namespace Browser.Core.Test
     public class ScriptingTest
     {
         [Fact]
-        public void ScrapData_With_jQuery()
+        public void Returns_Data_Collected_By_Script()
         {
-            var browser = new PhantomJsBrowser();
-            var settings = new BrowserSettings()
-            {
-                TakeScreenShot = false,
-                SaveRawHtml = true,
-                PageUrl = "https://shahed.ca"
-            };
-            settings.ParserScriptName = settings.UniqueId + ".js";
+            using var server = new TestServer(_ => TestServer.Html("<p>Hello</p>"));
+            var service = new BrowserService(new BrowserOptions { AllowPrivateNetworks = true });
+            var script = File.ReadAllText(Path.Combine("Test_Data", "Scripts", "page-info.js"));
 
+            var content = service.GetContent(server.Url, script);
 
-            var scriptPath = Path.Combine("Test_Data", "Scripts", "page-info.js");
-            var script = File.ReadAllText(scriptPath);
-
-
-            var scriptDestPath = Path.Combine(Constants.OutputFolderPath, Constants.ScriptFolderName, settings.ParserScriptName);
-            File.WriteAllText(scriptDestPath, script);
-
-            var content = browser.GetContent(settings);
-
-            var scanData = JsonConvert.DeserializeObject<JObject>(content.ParsedData);
-
-            var actual = scanData["data"][0]["title"];
-            var expected = "Test title";
-
-            Assert.Equal(expected, actual);
-
-            Assert.True(string.IsNullOrEmpty(content.Error));
-
-            
+            Assert.True(string.IsNullOrEmpty(content.Error), content.Error);
+            Assert.Equal("Test title", (string)JObject.Parse(content.ParsedData)["data"][0]["title"]);
         }
     }
 }
