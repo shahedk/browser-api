@@ -4,6 +4,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddProblemDetails();
 builder.Services.AddSingleton(
     builder.Configuration.GetSection("Browser").Get<BrowserOptions>() ?? new BrowserOptions());
 builder.Services.AddTransient<IBrowserService, BrowserService>();
@@ -17,7 +18,8 @@ var app = builder.Build();
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
+    // Answers with a problem details body, without the exception itself
+    app.UseExceptionHandler(error => error.Run(context => Results.Problem().ExecuteAsync(context)));
     app.UseHsts();
 }
 
@@ -35,9 +37,7 @@ app.UseRouting();
 
 app.UseAuthorization();
 
-app.MapControllerRoute(
-    name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}");
+app.MapControllers();
 
 
 app.Run();
